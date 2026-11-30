@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rocco Liethead Trivia Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #09091b, #17103b, #241052);
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.game {
+    background: #17172b;
+    border: 2px solid #7849ff;
+    box-shadow: 0 0 35px #7849ff55;
+    border-radius: 20px;
+    padding: 30px;
+    width: 100%;
+    max-width: 550px;
+    text-align: center;
+}
+
+h1 {
+    color: #a98aff;
+    font-size: 30px;
+}
+
+.subtitle {
+    color: #aaa;
+    margin-bottom: 25px;
+}
+
+button {
+    background: #7849ff;
+    color: white;
+    border: none;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 7px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #a078ff;
+    transform: scale(1.04);
+}
+
+.answer {
+    display: block;
+    width: 100%;
+    background: #292943;
+    border: 1px solid #48486b;
+    text-align: left;
+}
+
+.answer:hover {
+    background: #44336c;
+}
+
+.correct {
+    background: #16834b !important;
+}
+
+.wrong {
+    background: #a52d42 !important;
+}
+
+#question {
+    font-size: 21px;
+    margin: 25px 0;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-around;
+    color: #c5b5ff;
+    font-weight: bold;
+}
+
+#timer {
+    color: #ffce63;
+    font-size: 20px;
+}
+
+.hidden {
+    display: none;
+}
+
+#result {
+    font-size: 25px;
+    color: #ffce63;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div id="startScreen">
+        <h1>⚡ ROCCO LIETHEAD ⚡</h1>
+        <h2>TRIVIA CHALLENGE</h2>
+        <p class="subtitle">Think fast. Answer smart. Become the champion.</p>
+        <p>Can you get every question right?</p>
+        <button onclick="startGame()">START GAME</button>
+    </div>
+
+    <div id="quizScreen" class="hidden">
+        <div class="stats">
+            <span>⭐ Score: <span id="score">0</span></span>
+            <span>🔥 Streak: <span id="streak">0</span></span>
+            <span id="timer">⏱️ 15</span>
+        </div>
+
+        <p id="progress"></p>
+        <h2 id="question"></h2>
+        <div id="answers"></div>
+        <p id="feedback"></p>
+    </div>
+
+    <div id="endScreen" class="hidden">
+        <h1>🏆 GAME OVER!</h1>
+        <p id="result"></p>
+        <p id="finalScore"></p>
+        <button onclick="startGame()">PLAY AGAIN</button>
+    </div>
+
+</div>
+
+<script>
+const questions = [
+    {
+        q: "What is the biggest planet in our solar system?",
+        a: ["Earth", "Mars", "Jupiter", "Venus"],
+        correct: 2
+    },
+    {
+        q: "How many sides does a hexagon have?",
+        a: ["5", "6", "7", "8"],
+        correct: 1
+    },
+    {
+        q: "What is the capital of France?",
+        a: ["London", "Madrid", "Paris", "Rome"],
+        correct: 2
+    },
+    {
+        q: "Which animal is known as the king of the jungle?",
+        a: ["Tiger", "Lion", "Elephant", "Wolf"],
+        correct: 1
+    },
+    {
+        q: "How many days are in a leap year?",
+        a: ["364", "365", "366", "367"],
+        correct: 2
+    },
+    {
+        q: "What is 12 x 12?",
+        a: ["124", "144", "132", "154"],
+        correct: 1
+    },
+    {
+        q: "Which ocean is the largest?",
+        a: ["Atlantic", "Indian", "Arctic", "Pacific"],
+        correct: 3
+    },
+    {
+        q: "What gas do plants absorb?",
+        a: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"],
+        correct: 1
+    },
+    {
+        q: "Which planet is known as the Red Planet?",
+        a: ["Mars", "Saturn", "Mercury", "Neptune"],
+        correct: 0
+    },
+    {
+        q: "How many colors are in a rainbow?",
+        a: ["5", "6", "7", "8"],
+        correct: 2
+    }
+];
+
+let current = 0;
+let score = 0;
+let streak = 0;
+let time = 15;
+let countdown;
+let locked = false;
+
+function startGame() {
+    current = 0;
+    score = 0;
+    streak = 0;
+
+    questions.sort(() => Math.random() - 0.5);
+
+    document.getElementById("startScreen").classList.add("hidden");
+    document.getElementById("endScreen").classList.add("hidden");
+    document.getElementById("quizScreen").classList.remove("hidden");
+
+    updateStats();
+    showQuestion();
+}
+
+function updateStats() {
+    document.getElementById("score").textContent = score;
+    document.getElementById("streak").textContent = streak;
+}
+
+function showQuestion() {
+    if (current >= questions.length) {
+        endGame();
+        return;
+    }
+
+    locked = false;
+    time = 15;
+
+    const q = questions[current];
+
+    document.getElementById("question").textContent = q.q;
+    document.getElementById("progress").textContent =
+        "Question " + (current + 1) + " of " + questions.length;
+
+    document.getElementById("feedback").textContent = "";
+
+    const container = document.getElementById("answers");
+    container.innerHTML = "";
+
+    q.a.forEach((answer, index) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.textContent = answer;
+        button.onclick = () => checkAnswer(index, button);
+        container.appendChild(button);
+    });
+
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(countdown);
+    document.getElementById("timer").textContent = "⏱️ " + time;
+
+    countdown = setInterval(() => {
+        time--;
+        document.getElementById("timer").textContent = "⏱️ " + time;
+
+        if (time <= 0) {
+            clearInterval(countdown);
+            if (!locked) {
+                locked = true;
+                streak = 0;
+                updateStats();
+                document.getElementById("feedback").textContent =
+                    "⏰ Time's up!";
+                revealAnswer();
+                setTimeout(nextQuestion, 1200);
+            }
+        }
+    }, 1000);
+}
+
+function checkAnswer(index, button) {
+    if (locked) return;
+
+    locked = true;
+    clearInterval(countdown);
+
+    const q = questions[current];
+
+    if (index === q.correct) {
+        score += 10;
+        streak++;
+        button.classList.add("correct");
+        document.getElementById("feedback").textContent =
+            "🔥 CORRECT! +10 POINTS!";
+    } else {
+        streak = 0;
+        button.classList.add("wrong");
+        document.getElementById("feedback").textContent =
+            "❌ WRONG! The answer was " + q.a[q.correct];
+        revealAnswer();
+    }
+
+    updateStats();
+    setTimeout(nextQuestion, 1300);
+}
+
+function revealAnswer() {
+    const buttons = document.querySelectorAll(".answer");
+    buttons[questions[current].correct].classList.add("correct");
+}
+
+function nextQuestion() {
+    current++;
+    showQuestion();
+}
+
+function endGame() {
+    clearInterval(countdown);
+
+    document.getElementById("quizScreen").classList.add("hidden");
+    document.getElementById("endScreen").classList.remove("hidden");
+
+    let message = "Keep practicing!";
+    if (score === 100) message = "👑 PERFECT SCORE! YOU ARE THE CHAMPION!";
+    else if (score >= 70) message = "🔥 AMAZING JOB!";
+    else if (score >= 40) message = "⭐ NICE WORK!";
+    
+    document.getElementById("result").textContent = message;
+    document.getElementById("finalScore").textContent =
+        "You scored " + score + " out of 100!";
+}
+</script>
+
+</body>
+</html>
